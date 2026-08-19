@@ -1,0 +1,40 @@
+name: Build phoneME IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract source
+        run: |
+          unzip -q ngocvps.zip -d extracted
+          cd extracted
+          echo "=== folders ==="
+          ls -la
+
+      - name: Build IPA
+        run: |
+          cd extracted/phoneME-iOS-0.3.4-build6-cloud-ready
+
+          chmod +x Scripts/*.sh || true
+          chmod +x Core/Tools/*.sh || true
+
+          xcodebuild -version
+          bash Scripts/build-unsigned-ipa.sh --clean
+
+      - name: Find IPA
+        run: |
+          find extracted -name "*.ipa" -type f -print
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: phoneME-build6-IPA
+          path: extracted/phoneME-iOS-0.3.4-build6-cloud-ready/Artifacts/*.ipa
+          if-no-files-found: error
