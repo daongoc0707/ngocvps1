@@ -12,29 +12,68 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract source
+        shell: bash
         run: |
+          set -e
+
+          rm -rf extracted output
+          mkdir -p extracted output
+
           unzip -q ngocvps.zip -d extracted
-          cd extracted
-          echo "=== folders ==="
-          ls -la
+
+          echo "===== ZIP CONTENT ====="
+          find extracted -maxdepth 4 -type f | head -100
+
+          SCRIPT="$(find extracted -type f -name 'build-unsigned-ipa.sh' -print -quit)"
+
+          if [ -z "$SCRIPT" ]; then
+            echo "ERROR: Không tìm thấy Scripts/build-unsigned-ipa.sh"
+            echo "Nội dung extracted:"
+            find extracted -maxdepth 5 -print
+            exit 1
+          fi
+
+          ROOT="$(cd "$(dirname "$SCRIPT")/.." && pwd)"
+
+          echo "Found source root:"
+          echo "$ROOT"
+
+          echo "PHONEME_ROOT=$ROOT" >> "$GITHUB_ENV"
+
+      - name: Check Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Build IPA
+        shell: bash
         run: |
-          cd extracted/phoneME-iOS-0.3.4-build6-cloud-ready
+          set -e
+
+          cd "$PHONEME_ROOT"
 
           chmod +x Scripts/*.sh || true
           chmod +x Core/Tools/*.sh || true
 
-          xcodebuild -version
-          bash Scripts/build-unsigned-ipa.sh --clean
+          bash Scripts/build-unsigned-ipa.sh \
+            --clean \
+            --output "$GITHUB_WORKSPACE/output/phoneME-build6-fixed-unsigned.ipa"
 
-      - name: Find IPA
+      - name: Verify IPA
+        shell: bash
         run: |
-          find extracted -name "*.ipa" -type f -print
+          set -e
+
+          ls -lah output
+
+          test -s output/phoneME-build6-fixed-unsigned.ipa
+          unzip -tq output/phoneME-build6-fixed-unsigned.ipa
+
+          echo "IPA build OK"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: phoneME-build6-IPA
-          path: extracted/phoneME-iOS-0.3.4-build6-cloud-ready/Artifacts/*.ipa
+          path: output/phoneME-build6-fixed-unsigned.ipa
           if-no-files-found: error
