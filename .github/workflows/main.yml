@@ -21,22 +21,24 @@ jobs:
 
           unzip -q ngocvps.zip -d extracted
 
-          echo "===== ZIP CONTENT ====="
-          find extracted -maxdepth 4 -type f | head -100
+          echo "===== FIND BUILD SCRIPT ====="
 
           SCRIPT="$(find extracted -type f -name 'build-unsigned-ipa.sh' -print -quit)"
 
           if [ -z "$SCRIPT" ]; then
-            echo "ERROR: Không tìm thấy Scripts/build-unsigned-ipa.sh"
-            echo "Nội dung extracted:"
-            find extracted -maxdepth 5 -print
+            echo "ERROR: Không tìm thấy build-unsigned-ipa.sh"
+            find extracted -maxdepth 3 -type f
             exit 1
           fi
 
           ROOT="$(cd "$(dirname "$SCRIPT")/.." && pwd)"
 
-          echo "Found source root:"
-          echo "$ROOT"
+          echo "Build script: $SCRIPT"
+          echo "Source root: $ROOT"
+
+          test -d "$ROOT/phoneME.xcodeproj"
+          test -d "$ROOT/Core"
+          test -d "$ROOT/Scripts"
 
           echo "PHONEME_ROOT=$ROOT" >> "$GITHUB_ENV"
 
@@ -64,12 +66,13 @@ jobs:
         run: |
           set -e
 
+          echo "===== OUTPUT ====="
           ls -lah output
 
           test -s output/phoneME-build6-fixed-unsigned.ipa
           unzip -tq output/phoneME-build6-fixed-unsigned.ipa
 
-          echo "IPA build OK"
+          echo "IPA OK"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
